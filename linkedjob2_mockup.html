@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinkedJob 2.0 — Redesigned Job Board</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f3f2ef;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+  }
+
+  .page-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0A66C2;
+    letter-spacing: 0.04em;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 960px;
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #e0e0e0;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+
+  /* ── NAV ── */
+  .nav {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .nav-logo {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0A66C2;
+    letter-spacing: -0.5px;
+    margin-right: 8px;
+  }
+  .nav-logo span { color: #1a1a1a; }
+  .nav-tabs { display: flex; gap: 4px; margin-left: auto; }
+  .nav-tab {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    color: #666;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    white-space: nowrap;
+    background: none;
+  }
+  .nav-tab.active { color: #0A66C2; background: #EBF3FB; border-color: #C0D9F0; }
+  .nav-tab:hover:not(.active) { background: #f3f2ef; }
+
+  /* ── LAYOUT ── */
+  .content { display: flex; min-height: 540px; }
+  .sidebar {
+    width: 210px;
+    flex-shrink: 0;
+    background: #fafafa;
+    border-right: 1px solid #e8e8e8;
+    padding: 16px 14px;
+  }
+  .main { flex: 1; padding: 16px; overflow-y: auto; background: #fff; }
+  .detail {
+    width: 230px;
+    flex-shrink: 0;
+    background: #fff;
+    border-left: 1px solid #e8e8e8;
+    padding: 16px 14px;
+    overflow-y: auto;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #999;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    margin-top: 4px;
+  }
+  .filter-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    color: #555;
+    transition: background 0.1s;
+    margin-bottom: 2px;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+  }
+  .filter-chip:hover { background: #f0f0f0; }
+  .filter-chip.active { background: #EBF3FB; color: #0A66C2; font-weight: 600; }
+  .f-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .f-count { margin-left: auto; font-size: 11px; color: #aaa; }
+  .sidebar-divider { height: 1px; background: #ebebeb; margin: 14px 0; }
+
+  /* ── PROGRESS BARS ── */
+  .bar-wrap { margin-bottom: 12px; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 11px; color: #777; margin-bottom: 4px; }
+  .bar-label span:last-child { font-weight: 600; }
+  .bar-track { height: 5px; background: #e8e8e8; border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s; }
+
+  /* ── JOB CARDS ── */
+  .job-list { display: flex; flex-direction: column; gap: 8px; }
+  .section-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .section-title { font-size: 14px; font-weight: 700; color: #1a1a1a; }
+  .section-sub { font-size: 11px; color: #999; }
+
+  .job-card {
+    border: 1px solid #e8e8e8;
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    background: #fff;
+  }
+  .job-card:hover { border-color: #c0c0c0; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .job-card.selected { border-color: #0A66C2; border-width: 1.5px; box-shadow: 0 2px 10px rgba(10,102,194,0.1); }
+  .job-card-top { display: flex; align-items: flex-start; gap: 10px; }
+  .job-logo {
+    width: 34px; height: 34px; border-radius: 6px;
+    background: #f0f0f0; border: 1px solid #e0e0e0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #666; flex-shrink: 0;
+  }
+  .job-info { flex: 1; min-width: 0; }
+  .job-title { font-size: 13px; font-weight: 700; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .job-company { font-size: 12px; color: #666; margin-top: 2px; }
+  .job-match { font-size: 11px; font-weight: 700; color: #0A66C2; margin-left: auto; flex-shrink: 0; }
+  .job-meta { display: flex; align-items: center; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+
+  /* ── TAGS ── */
+  .tag {
+    font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 99px;
+    white-space: nowrap;
+  }
+  .tag-blue { background: #EBF3FB; color: #185FA5; }
+  .tag-green { background: #E8F5E9; color: #2E7D32; }
+  .tag-amber { background: #FFF8E1; color: #856000; }
+  .tag-gray { background: #F5F5F5; color: #666; }
+  .tag-red { background: #FFEBEE; color: #B71C1C; }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 700;
+    padding: 3px 9px; border-radius: 99px;
+  }
+  .sp-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .sp-green { background: #E8F5E9; color: #2E7D32; }
+  .sp-blue { background: #EBF3FB; color: #185FA5; }
+  .sp-gray { background: #F5F5F5; color: #666; }
+  .sp-red { background: #FFEBEE; color: #B71C1C; }
+
+  /* ── DETAIL PANEL ── */
+  .detail-title { font-size: 13px; font-weight: 700; color: #1a1a1a; margin-bottom: 10px; line-height: 1.4; }
+  .insight-card {
+    background: #f7f7f7; border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px;
+  }
+  .insight-label { font-size: 10px; font-weight: 700; color: #999; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .insight-val { font-size: 18px; font-weight: 700; color: #1a1a1a; }
+  .insight-sub { font-size: 11px; color: #777; margin-top: 2px; }
+  .divider { height: 1px; background: #ebebeb; margin: 12px 0; }
+
+  /* ── TIMELINE ── */
+  .timeline { display: flex; flex-direction: column; }
+  .tl-item { display: flex; gap: 10px; padding-bottom: 14px; }
+  .tl-item:last-child { padding-bottom: 0; }
+  .tl-left { display: flex; flex-direction: column; align-items: center; width: 14px; flex-shrink: 0; }
+  .tl-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; border: 2px solid; }
+  .tl-done { background: #2E7D32; border-color: #2E7D32; }
+  .tl-active { background: #0A66C2; border-color: #0A66C2; }
+  .tl-pending { background: #fff; border-color: #ccc; }
+  .tl-line { flex: 1; width: 1.5px; background: #e0e0e0; margin-top: 3px; }
+  .tl-body { flex: 1; padding-top: 0; }
+  .tl-label { font-size: 12px; font-weight: 600; color: #1a1a1a; }
+  .tl-date { font-size: 11px; color: #999; margin-top: 1px; }
+  .tl-note {
+    font-size: 11px; color: #555; margin-top: 5px;
+    background: #f0f7ff; border-radius: 6px;
+    padding: 6px 8px; line-height: 1.5;
+  }
+
+  .action-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid #0A66C2;
+    background: #0A66C2; color: #fff;
+    transition: background 0.15s; margin-top: 10px;
+    width: 100%; justify-content: center;
+  }
+  .action-btn:hover { background: #185FA5; border-color: #185FA5; }
+  .action-btn.secondary { background: #fff; color: #0A66C2; }
+  .action-btn.secondary:hover { background: #EBF3FB; }
+
+  /* ── TAB VIEWS ── */
+  .tab-view { display: none; }
+  .tab-view.active { display: flex; flex: 1; }
+
+  /* ── SEARCH TAB ── */
+  .search-content { flex: 1; padding: 16px; }
+  .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .metric-card {
+    background: #fafafa; border: 1px solid #e8e8e8;
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .metric-label { font-size: 10px; font-weight: 700; color: #999; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .metric-val { font-size: 24px; font-weight: 700; }
+  .metric-sub { font-size: 11px; color: #777; margin-top: 3px; }
+
+  /* ── COMPARE TAB ── */
+  .compare-content { flex: 1; padding: 20px; }
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .compare-col { }
+  .compare-head {
+    font-size: 11px; font-weight: 700; text-align: center;
+    padding: 6px 12px; border-radius: 20px; margin-bottom: 10px;
+  }
+  .head-old { background: #FFEBEE; color: #B71C1C; }
+  .head-new { background: #E8F5E9; color: #2E7D32; }
+
+  .ghost-card {
+    background: #f7f7f7; border: 1px solid #e8e8e8;
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .ghost-avatar { width: 28px; height: 28px; border-radius: 50%; background: #ddd; flex-shrink: 0; }
+  .ghost-lines { flex: 1; }
+  .ghost-line { height: 8px; background: #ddd; border-radius: 4px; margin-bottom: 4px; }
+  .ghost-badge { font-size: 10px; font-weight: 600; color: #999; background: #e8e8e8; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+
+  .insight-strip {
+    border-radius: 8px; padding: 12px 14px; margin-top: 10px;
+    font-size: 12px; line-height: 1.6;
+  }
+  .strip-red { background: #FFEBEE; color: #7f1c1c; }
+  .strip-green { background: #E8F5E9; color: #1B5E20; }
+  .strip-head { font-weight: 700; margin-bottom: 4px; }
+
+  .compare-metrics { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .cm-card { background: #fafafa; border: 1px solid #e8e8e8; border-radius: 8px; padding: 10px 12px; text-align: center; }
+  .cm-label { font-size: 10px; font-weight: 700; color: #999; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .cm-val { font-size: 16px; font-weight: 700; }
+  .cm-sub { font-size: 10px; color: #999; margin-top: 2px; }
+
+  /* ghost inactive */
+  .job-card.ghost { opacity: 0.55; }
+
+  @media (max-width: 700px) {
+    .detail { display: none; }
+    .sidebar { width: 160px; }
+    .nav-tab { padding: 5px 10px; }
+  }
+  @media (max-width: 520px) {
+    .sidebar { display: none; }
+    .nav-tabs { gap: 2px; }
+    .nav-tab { font-size: 11px; padding: 5px 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-title">in LinkedJob 2.0 — Product Redesign Concept</div>
+
+<div class="app">
+
+  <!-- NAV -->
+  <div class="nav">
+    <div class="nav-logo">in <span>LinkedJob</span> 2.0</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('tracker')">Application Tracker</button>
+      <button class="nav-tab" onclick="switchTab('search')">Smart Search</button>
+      <button class="nav-tab" onclick="switchTab('compare')">Before vs After</button>
+    </div>
+  </div>
+
+  <!-- ══ TAB: TRACKER ══ -->
+  <div id="tab-tracker" class="tab-view active">
+
+    <div class="sidebar">
+      <div class="sidebar-label">Filter by status</div>
+      <button class="filter-chip active" onclick="filterStatus('all', this)">
+        <span class="f-dot" style="background:#aaa"></span>All applications<span class="f-count">12</span>
+      </button>
+      <button class="filter-chip" onclick="filterStatus('interviewing', this)">
+        <span class="f-dot" style="background:#2E7D32"></span>Interviewing<span class="f-count">2</span>
+      </button>
+      <button class="filter-chip" onclick="filterStatus('viewed', this)">
+        <span class="f-dot" style="background:#185FA5"></span>Profile viewed<span class="f-count">4</span>
+      </button>
+      <button class="filter-chip" onclick="filterStatus('submitted', this)">
+        <span class="f-dot" style="background:#aaa"></span>Submitted<span class="f-count">5</span>
+      </button>
+      <button class="filter-chip" onclick="filterStatus('declined', this)">
+        <span class="f-dot" style="background:#B71C1C"></span>Declined<span class="f-count">1</span>
+      </button>
+
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-label">Your performance</div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Profile strength</span><span style="color:#2E7D32">82%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:82%;background:#2E7D32"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Response rate</span><span style="color:#0A66C2">50%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#0A66C2"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Interview rate</span><span style="color:#856000">17%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:17%;background:#856000"></div></div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="section-header">
+        <div class="section-title">Your applications</div>
+        <div class="section-sub">Live recruiter signals · updated 2h ago</div>
+      </div>
+      <div class="job-list" id="job-list">
+
+        <div class="job-card selected" data-status="interviewing" onclick="selectJob(0)">
+          <div class="job-card-top">
+            <div class="job-logo">SF</div>
+            <div class="job-info">
+              <div class="job-title">Senior Product Designer</div>
+              <div class="job-company">Stripe · Remote</div>
+            </div>
+            <div class="job-match">94% match</div>
+          </div>
+          <div class="job-meta">
+            <span class="status-pill sp-green"><span class="sp-dot"></span>Interviewing</span>
+            <span class="tag tag-green">Recruiter active today</span>
+            <span class="tag tag-blue">Applied 8d ago</span>
+          </div>
+        </div>
+
+        <div class="job-card" data-status="viewed" onclick="selectJob(1)">
+          <div class="job-card-top">
+            <div class="job-logo">NT</div>
+            <div class="job-info">
+              <div class="job-title">Product Manager, Growth</div>
+              <div class="job-company">Notion · San Francisco</div>
+            </div>
+            <div class="job-match">88% match</div>
+          </div>
+          <div class="job-meta">
+            <span class="status-pill sp-blue"><span class="sp-dot"></span>Profile viewed</span>
+            <span class="tag tag-amber">Viewed 2 days ago</span>
+            <span class="tag tag-blue">Applied 12d ago</span>
+          </div>
+        </div>
+
+        <div class="job-card" data-status="viewed" onclick="selectJob(2)">
+          <div class="job-card-top">
+            <div class="job-logo">LN</div>
+            <div class="job-info">
+              <div class="job-title">UX Researcher</div>
+              <div class="job-company">Linear · Remote</div>
+            </div>
+            <div class="job-match">79% match</div>
+          </div>
+          <div class="job-meta">
+            <span class="status-pill sp-blue"><span class="sp-dot"></span>Profile viewed</span>
+            <span class="tag tag-amber">Viewed 5 days ago</span>
+            <span class="tag tag-blue">Applied 14d ago</span>
+          </div>
+        </div>
+
+        <div class="job-card" data-status="submitted" onclick="selectJob(3)">
+          <div class="job-card-top">
+            <div class="job-logo">FG</div>
+            <div class="job-info">
+              <div class="job-title">Design Systems Lead</div>
+              <div class="job-company">Figma · New York</div>
+            </div>
+            <div class="job-match">71% match</div>
+          </div>
+          <div class="job-meta">
+            <span class="status-pill sp-gray"><span class="sp-dot"></span>Submitted</span>
+            <span class="tag tag-gray">No activity yet</span>
+            <span class="tag tag-blue">Applied 3d ago</span>
+          </div>
+        </div>
+
+        <div class="job-card" data-status="declined" onclick="selectJob(4)">
+          <div class="job-card-top">
+            <div class="job-logo">AT</div>
+            <div class="job-info">
+              <div class="job-title">Staff Product Designer</div>
+              <div class="job-company">Atlassian · Remote</div>
+            </div>
+            <div class="job-match">62% match</div>
+          </div>
+          <div class="job-meta">
+            <span class="status-pill sp-red"><span class="sp-dot"></span>Not selected</span>
+            <span class="tag tag-red">Role filled externally</span>
+            <span class="tag tag-blue">Applied 21d ago</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="detail" id="detail-panel">
+      <div class="detail-title" id="d-title">Stripe · Senior Product Designer</div>
+      <span class="status-pill sp-green" id="d-status"><span class="sp-dot"></span>Interviewing</span>
+      <div style="margin-top:12px"></div>
+      <div class="insight-card">
+        <div class="insight-label">Recruiter signal</div>
+        <div class="insight-val" id="d-signal-val" style="color:#2E7D32">High interest</div>
+        <div class="insight-sub" id="d-signal-sub">Profile viewed 3x · Active today</div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-label">Your match score</div>
+        <div class="insight-val" id="d-match">94%</div>
+        <div class="insight-sub" id="d-match-sub">Figma, Systems, Research</div>
+      </div>
+      <div class="divider"></div>
+      <div class="section-title" style="font-size:13px; margin-bottom:10px;">Application timeline</div>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-left"><div class="tl-dot tl-done"></div><div class="tl-line"></div></div>
+          <div class="tl-body"><div class="tl-label">Applied</div><div class="tl-date">Apr 18</div></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-left"><div class="tl-dot tl-done"></div><div class="tl-line"></div></div>
+          <div class="tl-body"><div class="tl-label">Profile viewed</div><div class="tl-date">Apr 20 · by Sarah K., Recruiter</div></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-left"><div class="tl-dot tl-done"></div><div class="tl-line"></div></div>
+          <div class="tl-body">
+            <div class="tl-label">Shortlisted</div>
+            <div class="tl-date">Apr 22</div>
+            <div class="tl-note">You moved to the next stage. Expect outreach within 3–5 days.</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-left"><div class="tl-dot tl-active"></div><div class="tl-line"></div></div>
+          <div class="tl-body"><div class="tl-label">Recruiter screen</div><div class="tl-date">Upcoming · Apr 27</div></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-left"><div class="tl-dot tl-pending"></div><div class="tl-line"></div></div>
+          <div class="tl-body"><div class="tl-label">Technical interview</div><div class="tl-date">Pending</div></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-left"><div class="tl-dot tl-pending"></div></div>
+          <div class="tl-body"><div class="tl-label">Offer / decision</div><div class="tl-date">Pending</div></div>
+        </div>
+      </div>
+      <button class="action-btn">Prep for interview →</button>
+    </div>
+
+  </div>
+
+  <!-- ══ TAB: SEARCH ══ -->
+  <div id="tab-search" class="tab-view">
+    <div class="search-content">
+      <div class="section-header">
+        <div class="section-title">Smart job matching</div>
+        <div class="section-sub">Ranked by real fit · ghost postings flagged</div>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Ghost postings flagged</div>
+          <div class="metric-val" style="color:#B71C1C">7</div>
+          <div class="metric-sub">Posted 30+ days, no hires detected</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Active roles found</div>
+          <div class="metric-val" style="color:#2E7D32">24</div>
+          <div class="metric-sub">Recruiter active in last 7 days</div>
+        </div>
+      </div>
+      <div class="job-list">
+        <div class="job-card">
+          <div class="job-card-top">
+            <div class="job-logo">VR</div>
+            <div class="job-info">
+              <div class="job-title">Product Designer, AI</div>
+              <div class="job-company">Vercel · Remote</div>
+            </div>
+            <div class="job-match">97% match</div>
+          </div>
+          <div class="job-meta">
+            <span class="tag tag-green">Recruiter active today</span>
+            <span class="tag tag-blue">Posted 2d ago</span>
+            <span class="tag tag-blue">3 connections inside</span>
+          </div>
+        </div>
+        <div class="job-card">
+          <div class="job-card-top">
+            <div class="job-logo">LM</div>
+            <div class="job-info">
+              <div class="job-title">Senior UX Designer</div>
+              <div class="job-company">Loom · San Francisco</div>
+            </div>
+            <div class="job-match">91% match</div>
+          </div>
+          <div class="job-meta">
+            <span class="tag tag-amber">Recruiter active this week</span>
+            <span class="tag tag-blue">Posted 5d ago</span>
+            <span class="tag tag-blue">1 connection inside</span>
+          </div>
+        </div>
+        <div class="job-card ghost">
+          <div class="job-card-top">
+            <div class="job-logo">AC</div>
+            <div class="job-info">
+              <div class="job-title">UX Designer</div>
+              <div class="job-company">Acme Corp · New York</div>
+            </div>
+            <span class="tag tag-red" style="margin-left:auto">Ghost posting</span>
+          </div>
+          <div class="job-meta">
+            <span class="tag tag-red">No recruiter activity 45+ days</span>
+            <span class="tag tag-gray">Posted 47d ago</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: COMPARE ══ -->
+  <div id="tab-compare" class="tab-view">
+    <div class="compare-content">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Before vs After</div>
+          <div class="section-sub">Same user. Same application. Two completely different experiences.</div>
+        </div>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-col">
+          <div class="compare-head head-old">Current LinkedIn</div>
+          <div class="ghost-card"><div class="ghost-avatar"></div><div class="ghost-lines"><div class="ghost-line" style="width:80%"></div><div class="ghost-line" style="width:55%"></div></div><div class="ghost-badge">Submitted</div></div>
+          <div class="ghost-card"><div class="ghost-avatar"></div><div class="ghost-lines"><div class="ghost-line" style="width:70%"></div><div class="ghost-line" style="width:45%"></div></div><div class="ghost-badge">Submitted</div></div>
+          <div class="ghost-card"><div class="ghost-avatar"></div><div class="ghost-lines"><div class="ghost-line" style="width:88%"></div><div class="ghost-line" style="width:60%"></div></div><div class="ghost-badge">Submitted</div></div>
+          <div class="insight-strip strip-red">
+            <div class="strip-head">What you experience</div>
+            Every application looks identical. No recruiter signals. No timeline. No idea if anyone saw your profile. You apply to 50 jobs and hear back from 2.
+          </div>
+        </div>
+        <div class="compare-col">
+          <div class="compare-head head-new">LinkedJob 2.0</div>
+          <div class="job-card" style="margin-bottom:6px; padding:9px 12px;">
+            <div class="job-title" style="font-size:12px;">Senior Product Designer · Stripe</div>
+            <div class="job-meta" style="margin-top:5px;"><span class="status-pill sp-green"><span class="sp-dot"></span>Interviewing</span><span class="tag tag-green">Active today</span></div>
+          </div>
+          <div class="job-card" style="margin-bottom:6px; padding:9px 12px;">
+            <div class="job-title" style="font-size:12px;">PM, Growth · Notion</div>
+            <div class="job-meta" style="margin-top:5px;"><span class="status-pill sp-blue"><span class="sp-dot"></span>Profile viewed</span><span class="tag tag-amber">2d ago</span></div>
+          </div>
+          <div class="job-card" style="margin-bottom:6px; padding:9px 12px;">
+            <div class="job-title" style="font-size:12px;">Staff Designer · Atlassian</div>
+            <div class="job-meta" style="margin-top:5px;"><span class="status-pill sp-red"><span class="sp-dot"></span>Role filled</span><span class="tag tag-red">Closed loop</span></div>
+          </div>
+          <div class="insight-strip strip-green">
+            <div class="strip-head">What you get instead</div>
+            Every application has a live status. You know when your profile was viewed, where you are in the pipeline, and when a role is filled. Even rejections are explained.
+          </div>
+        </div>
+      </div>
+      <div class="compare-metrics">
+        <div class="cm-card"><div class="cm-label">Ghost postings</div><div class="cm-val" style="color:#B71C1C">Flagged</div><div class="cm-sub">Not hidden from you</div></div>
+        <div class="cm-card"><div class="cm-label">Recruiter signals</div><div class="cm-val" style="color:#2E7D32">Live</div><div class="cm-sub">Profile views surfaced</div></div>
+        <div class="cm-card"><div class="cm-label">Closed loops</div><div class="cm-val" style="color:#0A66C2">Always</div><div class="cm-sub">Even rejections explained</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div style="margin-top:14px; font-size:11px; color:#aaa; text-align:center;">
+  LinkedJob 2.0 · Product Redesign Concept · Click the tabs and job cards to explore
+</div>
+
+<script>
+  const jobData = [
+    { title: 'Stripe · Senior Product Designer', statusClass: 'sp-green', statusLabel: 'Interviewing', signalVal: 'High interest', signalColor: '#2E7D32', signalSub: 'Profile viewed 3x · Active today', match: '94%', matchSub: 'Figma, Systems, Research' },
+    { title: 'Notion · PM, Growth', statusClass: 'sp-blue', statusLabel: 'Profile viewed', signalVal: 'Moderate interest', signalColor: '#856000', signalSub: 'Profile viewed 1x · 2 days ago', match: '88%', matchSub: 'Growth, Analytics, SQL' },
+    { title: 'Linear · UX Researcher', statusClass: 'sp-blue', statusLabel: 'Profile viewed', signalVal: 'Early signal', signalColor: '#185FA5', signalSub: 'Profile viewed 1x · 5 days ago', match: '79%', matchSub: 'User research, Synthesis' },
+    { title: 'Figma · Design Systems Lead', statusClass: 'sp-gray', statusLabel: 'Submitted', signalVal: 'No activity yet', signalColor: '#888', signalSub: 'No recruiter engagement yet', match: '71%', matchSub: 'Design systems, Tokens' },
+    { title: 'Atlassian · Staff Designer', statusClass: 'sp-red', statusLabel: 'Not selected', signalVal: 'Role filled', signalColor: '#B71C1C', signalSub: 'Posting closed · external hire', match: '62%', matchSub: 'Enterprise UX, B2B' },
+  ];
+
+  function switchTab(tab) {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-view').forEach(v => { v.classList.remove('active'); v.style.display = 'none'; });
+    const tabEl = document.getElementById('tab-' + tab);
+    tabEl.classList.add('active');
+    tabEl.style.display = 'flex';
+    event.currentTarget.classList.add('active');
+  }
+
+  function filterStatus(status, el) {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('#job-list .job-card').forEach(card => {
+      card.style.display = (status === 'all' || card.dataset.status === status) ? '' : 'none';
+    });
+  }
+
+  function selectJob(i) {
+    document.querySelectorAll('#job-list .job-card').forEach((c, j) => c.classList.toggle('selected', i === j));
+    const d = jobData[i];
+    document.getElementById('d-title').textContent = d.title;
+    const s = document.getElementById('d-status');
+    s.className = 'status-pill ' + d.statusClass;
+    s.innerHTML = '<span class="sp-dot"></span>' + d.statusLabel;
+    const sv = document.getElementById('d-signal-val');
+    sv.textContent = d.signalVal;
+    sv.style.color = d.signalColor;
+    document.getElementById('d-signal-sub').textContent = d.signalSub;
+    document.getElementById('d-match').textContent = d.match;
+    document.getElementById('d-match-sub').textContent = d.matchSub;
+  }
+
+  document.querySelectorAll('.tab-view').forEach(v => { if (!v.classList.contains('active')) v.style.display = 'none'; });
+</script>
+</body>
+</html>
